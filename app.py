@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import tempfile
 import threading
 
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
@@ -9,8 +10,9 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_FILE = os.path.join(BASE_DIR, "tournament.json")
-KO_FILE = os.path.join(BASE_DIR, "knockout.json")
+DATA_DIR = tempfile.gettempdir() if os.environ.get("VERCEL") else BASE_DIR
+DATA_FILE = os.path.join(DATA_DIR, "tournament.json")
+KO_FILE = os.path.join(DATA_DIR, "knockout.json")
 _lock = threading.Lock()
 
 MIN_TEAMS, MAX_TEAMS = 2, 12
