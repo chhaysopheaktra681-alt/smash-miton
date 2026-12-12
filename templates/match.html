@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Round {{ m.round }}, Court {{ m.court }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('schedule') }}#round-{{ m.round }}">Back to matches</a></p>
+
+<section class="intro">
+  <h1>Round {{ m.round }}, Court {{ m.court }}</h1>
+  <p>Each set is played to {{ target }} points and must be won by 2 points. At 29&ndash;29 the next point wins the set ({{ cap }}). The match has 2 sets.</p>
+</section>
+
+<div id="banners">
+{% if st.change_ends %}<p class="banner">Set 1 is over. Teams change ends and the winner of set 1 serves first.</p>{% endif %}
+{% if st.interval %}<p class="banner">Interval: a side has reached 11 points.</p>{% endif %}
+{% if st.finished %}
+  <p class="banner done">Match finished. {% if st.wins_a > st.wins_b %}{{ a.name }} wins 2&ndash;0 and gets 3 points.
+  {% elif st.wins_b > st.wins_a %}{{ b.name }} wins 2&ndash;0 and gets 3 points.
+  {% else %}The sets are split 1&ndash;1, so each team gets 1 point.{% endif %}</p>
+{% endif %}
+</div>
+
+<section class="board" id="board">
+  <p class="set-label">
+    {% if st.finished %}Final set score{% else %}Set {{ st.idx + 1 }} of 2{% endif %}
+  </p>
+  <div class="board-sides">
+    {% for key, t in (('a', a), ('b', b)) %}
+    <div class="board-side">
+      <h2>{{ t.name }}</h2>
+      <p class="players">{{ t.member1|members(t.member2) }}</p>
+      <p class="big">{{ st.show[key] }}</p>
+      <p class="status">
+        {% if not st.finished and st.server == key %}Serving from the {{ st.court }} court{% else %}&nbsp;{% endif %}
+      </p>
+      <p class="flag-row">{% if st.set_point[key] %}<span class="flag">Set point</span>{% endif %}</p>
+      <form method="post" action="{{ url_for('add_point', match_id=m.id) }}">
+        <input type="hidden" name="side" value="{{ key }}">
+        <button class="point-btn" {{ 'disabled' if st.finished }}>+1 point for {{ t.name }}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Sets</h2>
+  <table class="sets">
+    <thead><tr><th>Set</th><th class="num">{{ a.name }}</th><th class="num">{{ b.name }}</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in st.sets %}
+      <tr>
+        <td>Set {{ loop.index }}</td>
+        <td class="num {{ 'won' if s.done and s.a > s.b }}">{{ s.a }}</td>
+        <td class="num {{ 'won' if s.done and s.b > s.a }}">{{ s.b }}</td>
+        <td>{% if s.done %}Finished{% elif loop.index0 == st.idx and st.started %}In play{% else %}Not started{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel controls">
+  <form method="post" action="{{ url_for('undo_point', match_id=m.id) }}">
+    <button class="btn ghost" {{ 'disabled' if not m.log }}>Undo last point</button>
+  </form>
+  <form method="post" action="{{ url_for('clear_match', match_id=m.id) }}"
+        onsubmit="return confirm('Reset this match and clear its score?');">
+    <button class="btn danger" {{ 'disabled' if not st.started }}>Reset match</button>
+  </form>
+</section>
+
+<div id="first-serve-wrap">
+{% if not st.started %}
+<section class="panel">
+  <h2>First serve</h2>
+  <form method="post" action="{{ url_for('first_server', match_id=m.id) }}" class="server-pick">
+    <button name="side" value="a" class="btn {{ 'primary' if m.first_server != 'b' else 'ghost' }}">{{ a.name }}</button>
+    <button name="side" value="b" class="btn {{ 'primary' if m.first_server == 'b' else 'ghost' }}">{{ b.name }}</button>
+  </form>
+  <p class="hint">After that, the side that wins a rally serves. The server's score decides the court: even scores serve from the right, odd scores from the left.</p>
+</section>
+{% endif %}
+</div>
+
+<script src="{{ url_for('static', filename='match.js') }}"></script>
+{% endblock %}

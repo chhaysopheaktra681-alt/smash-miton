@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Knockout{% endblock %}
+{% block content %}
+{% macro team_row(t, seed, wins, is_winner, empty_text) %}
+<div class="tie-team {{ 'win' if is_winner }} {{ 'muted' if not t }}">
+  <span class="tie-name">
+    {% if t %}{% if seed %}<small class="seed">{{ seed }}</small>{% endif %}{{ t.name }}{% else %}{{ empty_text }}{% endif %}
+  </span>
+  <span class="tie-score">{% if t and wins is not none %}{{ wins }}{% endif %}</span>
+</div>
+{% endmacro %}
+
+<section class="intro row-between">
+  <div>
+    <h1>Knockout</h1>
+    <p>{{ played }} of {{ total }} matches finished{% if live %}, {{ live }} in play{% endif %}. Every match is best of 3 sets, and the loser is out.</p>
+  </div>
+  <div class="tools">
+    <form method="post" action="{{ url_for('ko_redraw') }}"
+          onsubmit="return confirm('Create a new random draw? All entered scores will be cleared.');">
+      <button class="btn ghost">Redraw bracket</button>
+    </form>
+    <form method="post" action="{{ url_for('ko_reset') }}"
+          onsubmit="return confirm('Delete this knockout and start over?');">
+      <button class="btn danger">New knockout</button>
+    </form>
+  </div>
+</section>
+
+{% if podium %}
+<section class="podium" aria-label="Final result">
+  <div class="podium-item gold">
+    <p class="place">Champion</p>
+    <strong>{{ podium.champion.name }}</strong>
+    <span>{{ podium.champion.member1|members(podium.champion.member2) }}</span>
+  </div>
+  <div class="podium-item">
+    <p class="place">Runner-up</p>
+    <strong>{{ podium.runner_up.name }}</strong>
+    <span>{{ podium.runner_up.member1|members(podium.runner_up.member2) }}</span>
+  </div>
+  {% for t in podium.bronze %}
+  <div class="podium-item">
+    <p class="place">Bronze</p>
+    <strong>{{ t.name }}</strong>
+    <span>{{ t.member1|members(t.member2) }}</span>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="bracket">
+  {% for rnd in rounds %}
+  <section class="bracket-round">
+    <h2>{{ rnd.name }}</h2>
+    <div class="bracket-matches">
+      {% for m in rnd.matches %}
+      {% set st = m.st %}
+      <article class="tie">
+        {{ team_row(m.a, m.a_seed, st.wins_a if st.started else none,
+                    m.winner_id is not none and m.winner_id == m.a_id,
+                    'Bye' if m.bye else 'To be decided') }}
+        {{ team_row(m.b, m.b_seed, st.wins_b if st.started else none,
+                    m.winner_id is not none and m.winner_id == m.b_id,
+                    'Bye' if m.bye else 'To be decided') }}
+        {% if st.started %}
+        <p class="tie-sets">
+          {% for s in st.sets if s.done %}{{ s.a }}&ndash;{{ s.b }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {% if not st.finished and st.cur %} (set {{ st.idx + 1 }}: {{ st.cur.a }}&ndash;{{ st.cur.b }}){% endif %}
+        </p>
+        {% endif %}
+        {% if m.ready %}
+        <a class="tie-link" href="{{ url_for('ko_match', match_id=m.id) }}">
+          {% if st.finished %}View score{% elif st.started %}Continue scoring{% else %}Score this match{% endif %}
+        </a>
+        {% elif m.bye %}
+        <p class="tie-note">Moves on without playing</p>
+        {% else %}
+        <p class="tie-note">Waiting for earlier rounds</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<p class="hint">
+  Single elimination with a draw of {{ k.size }}. {% if k.seed_count %}The top {{ k.seed_count }} seeds are kept apart so they cannot meet early.{% else %}All teams were drawn at random.{% endif %}
+  {% if k.size > k.teams|length %}Byes in round 1 go to the top seeds.{% endif %}
+  As in international tournaments, both losing semifinalists share the bronze medal.
+</p>
+{% endblock %}

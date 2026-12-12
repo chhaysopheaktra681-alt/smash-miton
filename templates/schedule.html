@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Matches{% endblock %}
+{% block content %}
+<section class="intro row-between">
+  <div>
+    <h1>Matches</h1>
+    <p>{{ played }} of {{ total }} matches finished{% if live %}, {{ live }} in play{% endif %}. Open a match to count its points.</p>
+  </div>
+  <div class="tools">
+    <form method="post" action="{{ url_for('reshuffle') }}"
+          onsubmit="return confirm('Create a new random draw? All entered scores will be cleared.');">
+      <button class="btn ghost">Redraw matches</button>
+    </form>
+    <form method="post" action="{{ url_for('reset') }}"
+          onsubmit="return confirm('Delete this tournament and start over?');">
+      <button class="btn danger">New tournament</button>
+    </form>
+  </div>
+</section>
+
+<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ played }}">
+  <span style="width: {{ (played / total * 100) if total else 0 }}%"></span>
+</div>
+
+{% for round_no, matches in rounds.items() %}
+<section class="round" id="round-{{ round_no }}">
+  <h2>Round {{ round_no }}</h2>
+  <div class="courts">
+    {% for m in matches %}
+    {% set st = m.st %}
+    <article class="match">
+      <p class="court-no">Court {{ m.court }}</p>
+      <div class="sides">
+        <div class="side {{ 'winner' if st.finished and st.wins_a > st.wins_b }}">
+          <strong>{{ m.a_name }}</strong>
+          <span>{{ m.a_m1|members(m.a_m2) }}</span>
+        </div>
+        <div class="net">
+          {% if st.started %}<span class="score">{{ st.wins_a }}&ndash;{{ st.wins_b }}</span>{% endif %}
+        </div>
+        <div class="side right {{ 'winner' if st.finished and st.wins_b > st.wins_a }}">
+          <strong>{{ m.b_name }}</strong>
+          <span>{{ m.b_m1|members(m.b_m2) }}</span>
+        </div>
+      </div>
+
+      {% if st.started %}
+      <p class="set-line">
+        {% for s in st.sets if s.done or st.started and loop.index0 == st.idx %}
+          Set {{ loop.index }}: {{ s.a }}&ndash;{{ s.b }}{% if not s.done %} (in play){% endif %}{% if not loop.last %} &nbsp;&nbsp; {% endif %}
+        {% endfor %}
+      </p>
+      {% endif %}
+
+      <div class="actions one">
+        <a class="btn-court wide" href="{{ url_for('match_page', match_id=m.id) }}">
+          {% if st.finished %}View score{% elif st.started %}Continue scoring{% else %}Score this match{% endif %}
+        </a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

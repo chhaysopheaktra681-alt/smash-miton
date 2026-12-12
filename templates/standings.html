@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Standings{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Standings</h1>
+  <p>{{ played }} of {{ total }} matches played. A 2&ndash;0 win is 3 points, a 1&ndash;1 split is 1 point each, a 0&ndash;2 loss is 0.</p>
+</section>
+
+<div class="table-wrap">
+  <table class="standings">
+    <thead>
+      <tr>
+        <th class="num">#</th><th>Team</th>
+        <th class="num">P</th><th class="num">W</th><th class="num">D</th><th class="num">L</th>
+        <th class="num">Sets won</th><th class="num">Sets lost</th><th class="num">Set diff</th>
+        <th class="num">Rally diff</th>
+        <th class="num">Points</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr class="{{ 'leader' if r.rank == 1 and played > 0 }}">
+        <td class="num">{{ r.rank }}</td>
+        <td><strong>{{ r.name }}</strong><small>{{ r.members }}</small></td>
+        <td class="num">{{ r.played }}</td>
+        <td class="num">{{ r.won }}</td>
+        <td class="num">{{ r.drawn }}</td>
+        <td class="num">{{ r.lost }}</td>
+        <td class="num">{{ r.sets_for }}</td>
+        <td class="num">{{ r.sets_against }}</td>
+        <td class="num">{{ '%+d' % r.diff if r.diff else 0 }}</td>
+        <td class="num">{{ '%+d' % r.rally_diff if r.rally_diff else 0 }}</td>
+        <td class="num pts">{{ r.points }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="hint">Teams are ranked by match points, then set difference, then rally-point difference (rally points scored minus conceded). Teams equal on all three share a rank. Only finished matches count.</p>
+{% endblock %}

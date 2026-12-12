@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ v.round_name }}, match {{ m.index + 1 }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('ko_index') }}">Back to the bracket</a></p>
+
+<section class="intro">
+  <h1>{{ v.round_name }}, match {{ m.index + 1 }}</h1>
+  <p>Best of 3 sets: the first team to win 2 sets wins the match. Each set is played to {{ target }} points and must be won by 2 points. At 29&ndash;29 the next point wins the set ({{ cap }}).</p>
+</section>
+
+<div id="banners">
+{% if st.change_ends %}<p class="banner">Set {{ st.idx }} is over. Teams change ends and the winner of that set serves first.</p>{% endif %}
+{% if st.third_change %}<p class="banner">Deciding set: a side has reached 11 points. Interval, and teams change ends.</p>
+{% elif st.interval %}<p class="banner">Interval: a side has reached 11 points.</p>{% endif %}
+{% if st.finished %}
+  {% set winner = a if st.wins_a > st.wins_b else b %}
+  <p class="banner done">
+    {{ winner.name }} wins {{ [st.wins_a, st.wins_b]|max }}&ndash;{{ [st.wins_a, st.wins_b]|min }}
+    and {% if is_final %}is the champion.{% else %}moves on to the {{ next_name|lower }}.{% endif %}
+  </p>
+{% endif %}
+</div>
+
+<section class="board" id="board">
+  <p class="set-label">
+    {% if st.finished %}Last set score{% elif st.idx == 2 %}Set 3 (deciding set){% else %}Set {{ st.idx + 1 }}{% endif %}
+  </p>
+  <div class="board-sides">
+    {% for key, t, seed in (('a', a, v.a_seed), ('b', b, v.b_seed)) %}
+    <div class="board-side">
+      <h2>{{ t.name }}</h2>
+      <p class="players">{{ t.member1|members(t.member2) }}</p>
+      <p class="big">{{ st.show[key] }}</p>
+      <p class="status">
+        {% if not st.finished and st.server == key %}Serving from the {{ st.court }} court{% else %}&nbsp;{% endif %}
+      </p>
+      <p class="flag-row">{% if st.set_point[key] %}<span class="flag">Set point</span>{% endif %}</p>
+      <form method="post" action="{{ url_for('ko_point', match_id=m.id) }}">
+        <input type="hidden" name="side" value="{{ key }}">
+        <button class="point-btn" {{ 'disabled' if st.finished }}>+1 point for {{ t.name }}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Sets</h2>
+  <table class="sets">
+    <thead><tr><th>Set</th><th class="num">{{ a.name }}</th><th class="num">{{ b.name }}</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in st.sets %}
+      <tr>
+        <td>Set {{ loop.index }}</td>
+        <td class="num {{ 'won' if s.done and s.a > s.b }}">{{ s.a }}</td>
+        <td class="num {{ 'won' if s.done and s.b > s.a }}">{{ s.b }}</td>
+        <td>{% if s.done %}Finished{% elif loop.index0 == st.idx and st.started %}In play{% else %}Not started{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel controls">
+  <form method="post" action="{{ url_for('ko_undo', match_id=m.id) }}">
+    <button class="btn ghost" {{ 'disabled' if not m.log }}>Undo last point</button>
+  </form>
+  <form method="post" action="{{ url_for('ko_clear', match_id=m.id) }}"
+        onsubmit="return confirm('Reset this match and clear its score?');">
+    <button class="btn danger" {{ 'disabled' if not st.started }}>Reset match</button>
+  </form>
+</section>
+
+<div id="first-serve-wrap">
+{% if not st.started %}
+<section class="panel">
+  <h2>First serve</h2>
+  <form method="post" action="{{ url_for('ko_server', match_id=m.id) }}" class="server-pick">
+    <button name="side" value="a" class="btn {{ 'primary' if m.first_server != 'b' else 'ghost' }}">{{ a.name }}</button>
+    <button name="side" value="b" class="btn {{ 'primary' if m.first_server == 'b' else 'ghost' }}">{{ b.name }}</button>
+  </form>
+  <p class="hint">After that, the side that wins a rally serves. The server's score decides the court: even scores serve from the right, odd scores from the left.</p>
+</section>
+{% endif %}
+</div>
+
+<script src="{{ url_for('static', filename='match.js') }}"></script>
+{% endblock %}

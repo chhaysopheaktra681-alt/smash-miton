@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>{{ heading }}</h1>
+  <p>{{ intro }}</p>
+</section>
+
+<form method="post" action="{{ action }}" class="sheet" id="team-form">
+  <div class="sheet-head">
+    <span>Team name</span><span>Player 1</span><span>Player 2</span><span></span>
+  </div>
+  <div id="rows"></div>
+
+  {% if show_seeds %}
+  <div class="seed-pick">
+    <label for="seeds">Seeded teams</label>
+    <select name="seeds" id="seeds">
+      <option value="0">None, fully random draw</option>
+      <option value="2">Top 2</option>
+      <option value="4" selected>Top 4</option>
+      <option value="8">Top 8</option>
+    </select>
+  </div>
+  {% endif %}
+
+  <div class="sheet-actions">
+    <button type="button" class="btn ghost" id="add-row">Add team</button>
+    <button type="submit" class="btn primary">{{ button }}</button>
+  </div>
+  <p class="hint">Between {{ min_teams }} and {{ max_teams }} teams. {{ hint }}</p>
+</form>
+
+<template id="row-tpl">
+  <div class="sheet-row">
+    <input name="name" placeholder="Team name" maxlength="40" aria-label="Team name">
+    <input name="member1" placeholder="Player 1" maxlength="40" aria-label="Player 1">
+    <input name="member2" placeholder="Player 2" maxlength="40" aria-label="Player 2">
+    <button type="button" class="icon-btn remove" aria-label="Remove team">&times;</button>
+  </div>
+</template>
+
+<script>
+  const rows = document.getElementById("rows");
+  const tpl = document.getElementById("row-tpl");
+  const MAX = {{ max_teams }}, MIN = {{ min_teams }};
+  const PREFILL = {{ prefill|tojson }};
+
+  function addRow(values) {
+    if (rows.children.length >= MAX) return;
+    const node = tpl.content.cloneNode(true);
+    if (values) {
+      const inputs = node.querySelectorAll("input");
+      values.forEach((v, i) => inputs[i].value = v);
+    }
+    rows.appendChild(node);
+    refresh();
+  }
+  function refresh() {
+    document.getElementById("add-row").disabled = rows.children.length >= MAX;
+    rows.querySelectorAll(".remove").forEach(b => b.disabled = rows.children.length <= MIN);
+  }
+  document.getElementById("add-row").addEventListener("click", () => addRow());
+  rows.addEventListener("click", e => {
+    const btn = e.target.closest(".remove");
+    if (btn && rows.children.length > MIN) { btn.closest(".sheet-row").remove(); refresh(); }
+  });
+  if (PREFILL.length) {
+    PREFILL.forEach(v => addRow(v));
+    while (rows.children.length < MIN) addRow();
+  } else {
+    for (let i = 0; i < {{ default_rows }}; i++) addRow();
+  }
+</script>
+{% endblock %}
